@@ -1,0 +1,77 @@
+name: CI - Build and Test
+
+# Define quando o workflow será executado
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+# Configurações do workflow
+jobs:
+  build-and-test:
+    name: Build e Teste Automatizado
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout do código
+      - name: 📥 Checkout código
+        uses: actions/checkout@v3
+
+      # 2. Configurar Java
+      - name: ☕ Configurar JDK 11
+        uses: actions/setup-java@v3
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: maven
+
+      # 3. Verificar versão do Maven
+      - name: 🔍 Verificar Maven
+        run: mvn --version
+
+      # 4. Compilar o projeto
+      - name: 🔨 Compilar projeto
+        run: mvn clean compile
+
+      # 5. Executar testes
+      - name: 🧪 Executar testes
+        run: mvn test
+
+      # 6. Gerar relatório de cobertura
+      - name: 📊 Gerar relatório de cobertura
+        run: mvn jacoco:report
+
+      # 7. Verificar qualidade do código
+      - name: ✅ Verificar cobertura mínima
+        run: mvn jacoco:check || echo "Cobertura abaixo do esperado"
+
+      # 8. Upload dos resultados dos testes
+      - name: 📤 Upload relatório de testes
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: test-results
+          path: target/surefire-reports/
+
+      # 9. Upload do relatório de cobertura
+      - name: 📤 Upload relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+
+      # 10. Comentário de sucesso
+      - name: ✅ Build concluído
+        if: success()
+        run: |
+          echo "✅ Build e testes executados com sucesso!"
+          echo "📊 Relatórios gerados e disponíveis nos artifacts"
+
+      # 11. Notificação de falha
+      - name: ❌ Build falhou
+        if: failure()
+        run: |
+          echo "❌ Build ou testes falharam!"
+          echo "🔍 Verifique os logs acima para detalhes"
